@@ -22,7 +22,8 @@ public enum AdeleMarkdown {
     /// Render untrusted markdown to a **sanitized HTML fragment**, for streaming
     /// into a page that is already loaded.
     public static func fragment(_ markdown: String) -> String {
-        take(markdown.withCString { adele_core_render_markdown($0) })
+        let length = UInt(markdown.utf8.count)
+        return take(markdown.withCString { adele_core_render_markdown_n($0, length) })
     }
 
     /// Render untrusted markdown to a **complete, CSP-locked page** for one
@@ -30,7 +31,8 @@ public enum AdeleMarkdown {
     /// updates with ``fragment(_:)`` plus ``setContentCall(_:)``, which leaves
     /// the page (and therefore its pinned script hash) untouched.
     public static func document(_ markdown: String) -> String {
-        take(markdown.withCString { adele_core_render_markdown_document($0) })
+        let length = UInt(markdown.utf8.count)
+        return take(markdown.withCString { adele_core_render_markdown_document_n($0, length) })
     }
 
     /// Name of the script-message handler the bubble page posts its pixel height

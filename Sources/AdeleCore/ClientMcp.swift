@@ -221,7 +221,9 @@ extension AdeleCore {
         let json = mcpClientServerJSON(
             name: name, command: command, args: args, namespace: namespace, enabled: enabled
         )
-        return await withRefreshedClientServers { adele_core_upsert_mcp_client_server($0, json) }
+        return await withRefreshedClientServers {
+            adele_core_upsert_mcp_client_server_n($0, json, UInt(json.utf8.count))
+        }
     }
 
     /// Delete one client-run MCP server definition, returning the refreshed
@@ -233,7 +235,9 @@ extension AdeleCore {
     @MainActor
     @discardableResult
     public func removeMcpClientServer(name: String) async -> [McpClientServer] {
-        await withRefreshedClientServers { adele_core_remove_mcp_client_server($0, name) }
+        await withRefreshedClientServers {
+            adele_core_remove_mcp_client_server_n($0, name, UInt(name.utf8.count))
+        }
     }
 
     /// Turn one client-run MCP server on or off **for this client**, returning
@@ -248,7 +252,7 @@ extension AdeleCore {
         name: String, enabled: Bool
     ) async -> [McpClientServer] {
         await withRefreshedClientServers {
-            adele_core_set_mcp_client_server_enabled($0, name, enabled)
+            adele_core_set_mcp_client_server_enabled_n($0, name, UInt(name.utf8.count), enabled)
         }
     }
 }

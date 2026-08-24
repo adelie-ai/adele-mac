@@ -51,6 +51,34 @@ import Foundation
         #expect(AdeleMarkdown.fragment("").isEmpty)
     }
 
+    /// `fragment`/`document` cross the C ABI through the length-carrying
+    /// `adele_core_render_markdown_n`/`adele_core_render_markdown_document_n`
+    /// entry points (adele-mac#52), passing `markdown.utf8.count` as the byte
+    /// length. A multi-byte character makes the grapheme count and the UTF-16
+    /// count both diverge from the UTF-8 byte count: an accented letter is one
+    /// grapheme and one UTF-16 unit but two UTF-8 bytes, an emoji is one
+    /// grapheme and two UTF-16 units but four UTF-8 bytes. Passing the wrong
+    /// count undercounts the buffer, and the core truncates at that byte
+    /// offset silently, since both counts still type-check as `Int`/`UInt`.
+    /// A trailing marker after the multi-byte run catches that truncation.
+    @Test func fragmentCarriesTheFullByteLengthOfMultiByteUtf8() {
+        let text = "caf\u{e9} \u{1F600} \u{65E5}\u{672C}\u{8A9E} END"
+        let html = AdeleMarkdown.fragment(text)
+        #expect(html.contains("caf\u{e9}"))
+        #expect(html.contains("\u{1F600}"))
+        #expect(html.contains("\u{65E5}\u{672C}\u{8A9E}"))
+        #expect(html.contains("END"))
+    }
+
+    @Test func documentCarriesTheFullByteLengthOfMultiByteUtf8() {
+        let text = "caf\u{e9} \u{1F600} \u{65E5}\u{672C}\u{8A9E} END"
+        let doc = AdeleMarkdown.document(text)
+        #expect(doc.contains("caf\u{e9}"))
+        #expect(doc.contains("\u{1F600}"))
+        #expect(doc.contains("\u{65E5}\u{672C}\u{8A9E}"))
+        #expect(doc.contains("END"))
+    }
+
     @Test func documentIsACompleteCspLockedPage() {
         let doc = AdeleMarkdown.document("hi")
         #expect(doc.hasPrefix("<!DOCTYPE html>"))

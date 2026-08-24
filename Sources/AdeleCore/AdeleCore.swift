@@ -113,7 +113,11 @@ public final class AdeleCore: @unchecked Sendable {
         let requestID = UUID().uuidString
         return try await withCheckedThrowingContinuation { continuation in
             pendingCommands[requestID] = continuation
-            adele_core_send_command(handle, requestID, commandJSON)
+            adele_core_send_command_n(
+                handle,
+                requestID, UInt(requestID.utf8.count),
+                commandJSON, UInt(commandJSON.utf8.count)
+            )
         }
     }
 
@@ -124,7 +128,11 @@ public final class AdeleCore: @unchecked Sendable {
     /// `connected` / `connect_error` event, never a return value.
     public func connect(transport: String = "ws", address: String) {
         guard let handle else { return }
-        adele_core_connect(handle, transport, address)
+        adele_core_connect_n(
+            handle,
+            transport, UInt(transport.utf8.count),
+            address, UInt(address.utf8.count)
+        )
     }
 
     /// Stage an explicit WS bearer token for the next `connect` (empty ⇒ clear).
@@ -132,7 +140,7 @@ public final class AdeleCore: @unchecked Sendable {
     /// daemon's `/login` (see `WSLogin`) and hands it over here before connecting.
     public func setWSJWT(_ jwt: String) {
         guard let handle else { return }
-        adele_core_set_ws_jwt(handle, jwt)
+        adele_core_set_ws_jwt_n(handle, jwt, UInt(jwt.utf8.count))
     }
 
     /// Stage the "share device info with the assistant" opt-out (#549) for the
@@ -160,7 +168,7 @@ public final class AdeleCore: @unchecked Sendable {
     /// must be set before `connect` or the Mac silently adopts KDE's selection.
     public func setMcpSurface(_ surface: String) {
         guard let handle else { return }
-        adele_core_set_mcp_surface(handle, surface)
+        adele_core_set_mcp_surface_n(handle, surface, UInt(surface.utf8.count))
     }
 
     /// The MCP servers compiled into the core and hosted in-process, with each
@@ -236,18 +244,18 @@ public final class AdeleCore: @unchecked Sendable {
         // accord once the write lands, so awaiting that one avoids racing a
         // concurrent read against the write.
         return await pendingBuiltins.request {
-            adele_core_set_mcp_builtin_disabled(handle, name, disabled)
+            adele_core_set_mcp_builtin_disabled_n(handle, name, UInt(name.utf8.count), disabled)
         }
     }
 
     public func sendPrompt(_ text: String) {
         guard let handle else { return }
-        adele_core_send_prompt(handle, text)
+        adele_core_send_prompt_n(handle, text, UInt(text.utf8.count))
     }
 
     public func selectConversation(_ conversationID: String) {
         guard let handle else { return }
-        adele_core_select_conversation(handle, conversationID)
+        adele_core_select_conversation_n(handle, conversationID, UInt(conversationID.utf8.count))
     }
 
     public func newConversation() {
@@ -257,7 +265,7 @@ public final class AdeleCore: @unchecked Sendable {
 
     public func deleteConversation(_ conversationID: String) {
         guard let handle else { return }
-        adele_core_delete_conversation(handle, conversationID)
+        adele_core_delete_conversation_n(handle, conversationID, UInt(conversationID.utf8.count))
     }
 
     /// Archive a conversation, and let the core refresh the sidebar.
@@ -270,40 +278,51 @@ public final class AdeleCore: @unchecked Sendable {
     /// keep showing an archived conversation as active (adele-mac#46).
     public func archiveConversation(_ conversationID: String) {
         guard let handle else { return }
-        adele_core_archive_conversation(handle, conversationID)
+        adele_core_archive_conversation_n(handle, conversationID, UInt(conversationID.utf8.count))
     }
 
     /// Bring an archived conversation back, refreshing the sidebar the same way.
     public func unarchiveConversation(_ conversationID: String) {
         guard let handle else { return }
-        adele_core_unarchive_conversation(handle, conversationID)
+        adele_core_unarchive_conversation_n(handle, conversationID, UInt(conversationID.utf8.count))
     }
 
     public func setVoiceIn(conversationID: String, enabled: Bool) {
         guard let handle else { return }
-        adele_core_set_voice_in(handle, conversationID, enabled)
+        adele_core_set_voice_in_n(
+            handle, conversationID, UInt(conversationID.utf8.count), enabled
+        )
     }
 
     /// `level` = "disabled" | "on_demand" | "always".
     public func setAdeleOutput(conversationID: String, level: String) {
         guard let handle else { return }
-        adele_core_set_adele_output(handle, conversationID, level)
+        adele_core_set_adele_output_n(
+            handle,
+            conversationID, UInt(conversationID.utf8.count),
+            level, UInt(level.utf8.count)
+        )
     }
 
     /// Empty `connectionID`/`modelID` clears the override; `effort` = "low" |
     /// "medium" | "high" or empty.
     public func selectModel(connectionID: String, modelID: String, effort: String = "") {
         guard let handle else { return }
-        adele_core_select_model(handle, connectionID, modelID, effort)
+        adele_core_select_model_n(
+            handle,
+            connectionID, UInt(connectionID.utf8.count),
+            modelID, UInt(modelID.utf8.count),
+            effort, UInt(effort.utf8.count)
+        )
     }
 
     public func cancelTask(_ taskID: String) {
         guard let handle else { return }
-        adele_core_cancel_task(handle, taskID)
+        adele_core_cancel_task_n(handle, taskID, UInt(taskID.utf8.count))
     }
 
     public func fetchTaskLogs(_ taskID: String) {
         guard let handle else { return }
-        adele_core_fetch_task_logs(handle, taskID)
+        adele_core_fetch_task_logs_n(handle, taskID, UInt(taskID.utf8.count))
     }
 }
